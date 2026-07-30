@@ -39,7 +39,7 @@ import {
   useNavigate,
   type IRoute
 } from '@umijs/max';
-import { Button, ConfigProvider, Modal, theme } from 'antd';
+import { Button, ConfigProvider, Flex, Modal, theme } from 'antd';
 import { useAtom } from 'jotai';
 import 'overlayscrollbars/overlayscrollbars.css';
 import { useEffect, useMemo, useRef } from 'react';
@@ -403,21 +403,32 @@ export default (props: any) => {
           openKeys={false}
           disableMobile={true}
           siderWidth={220}
-          menuFooterRender={() => (
-            <Button
-              style={{
-                border: 'none'
-              }}
-              size="small"
-              type={'text'}
-              onClick={handleToggleCollapse}
-            >
-              <IconFont
-                type={collapsed ? 'icon-expand-left' : 'icon-expand-right'}
-                className="font-size-18"
-              />
-            </Button>
-          )}
+          menuFooterRender={() => {
+            const toggleBtn = (
+              <Button
+                style={{
+                  border: 'none'
+                }}
+                size="small"
+                type={'text'}
+                onClick={handleToggleCollapse}
+              >
+                <IconFont
+                  type={collapsed ? 'icon-expand-left' : 'icon-expand-right'}
+                  className="font-size-18"
+                />
+              </Button>
+            );
+            // Collapsed: keep the button centered (aligned with the icon rail).
+            // Expanded: push it to the right edge it collapses toward.
+            return collapsed ? (
+              toggleBtn
+            ) : (
+              <Flex justify="flex-end" style={{ paddingRight: 8 }}>
+                {toggleBtn}
+              </Flex>
+            );
+          }}
           onCollapse={onCollapse}
           onMenuHeaderClick={onMenuHeaderClick}
           collapsed={userSettings.collapsed}
