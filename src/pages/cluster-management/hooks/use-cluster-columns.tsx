@@ -1,9 +1,12 @@
 import { systemConfigAtom } from '@/atoms/system';
+import { currentOrganizationIdAtom } from '@/atoms/user';
 import { tableSorter } from '@/config/settings';
+import SharedTag from '@/pages/_components/shared-tag';
 import { formatUtilizationPercent } from '@/pages/resources/utils/utilization';
 import { getGPUStackPlugin } from '@/plugins';
 import { usePluginListColumns } from '@/plugins/list-extra-columns';
 import { convertFileSize } from '@/utils';
+import { isSharedResource } from '@/utils/shared-resource';
 import { StarFilled } from '@ant-design/icons';
 import {
   AutoTooltip,
@@ -239,6 +242,7 @@ const useClusterColumns = (
 ): SealColumnProps[] => {
   const intl = useIntl();
   const systemConfig = useAtomValue(systemConfigAtom);
+  const currentOrganizationId = useAtomValue(currentOrganizationIdAtom);
   const pluginCols = usePluginListColumns('clusters');
   const { useGenerateActions } = getGPUStackPlugin()?.clusterDetail || {};
 
@@ -298,6 +302,7 @@ const useClusterColumns = (
                 <StarFilled style={{ color: 'var(--ant-gold-4)' }} />
               </Tooltip>
             )}
+            {isSharedResource(record, currentOrganizationId) && <SharedTag />}
           </Flex>
         )
       },
@@ -434,14 +439,17 @@ const useClusterColumns = (
         hideable: false,
         resizable: false,
         width: 150,
-        render: (_value: string, record: ClusterListItem) => (
-          <DropdownButtons
-            items={setActionsItems(record)}
-            onSelect={(val: string, item: any) =>
-              handleSelect(val, record, item)
-            }
-          ></DropdownButtons>
-        )
+        render: (_value: string, record: ClusterListItem) =>
+          // A shared cluster is managed by its owner: none of the row
+          // actions would be accepted for this organization.
+          isSharedResource(record, currentOrganizationId) ? null : (
+            <DropdownButtons
+              items={setActionsItems(record)}
+              onSelect={(val: string, item: any) =>
+                handleSelect(val, record, item)
+              }
+            ></DropdownButtons>
+          )
       }
     ];
   }, [
@@ -449,7 +457,8 @@ const useClusterColumns = (
     intl,
     pluginCols,
     actionList,
-    systemConfig?.showMonitoring
+    systemConfig?.showMonitoring,
+    currentOrganizationId
   ]);
 };
 

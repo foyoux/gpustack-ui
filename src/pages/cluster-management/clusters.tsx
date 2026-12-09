@@ -1,10 +1,12 @@
 import { clusterSessionAtom, expandKeysAtom } from '@/atoms/clusters';
+import { currentOrganizationIdAtom } from '@/atoms/user';
 import { PageAction } from '@/config';
 import { PaginationKey, TABLE_SORT_DIRECTIONS } from '@/config/settings';
 import type { PageActionType } from '@/config/types';
 import useTableFetch from '@/hooks/use-table-fetch';
 import { getGPUStackPlugin } from '@/plugins';
 import { refreshGpuServiceClusterAccess } from '@/utils/access-probes';
+import { isSharedResource } from '@/utils/shared-resource';
 import {
   DeleteModal,
   FilterBar,
@@ -19,7 +21,7 @@ import {
 import { useIntl, useSearchParams } from '@umijs/max';
 import { useMemoizedFn } from 'ahooks';
 import { message } from 'antd';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import _ from 'lodash';
 import { useEffect, useState } from 'react';
 import PageBox from '../_components/page-box';
@@ -86,7 +88,10 @@ const Clusters: React.FC = () => {
       // Owner only sees the clusters they own here. Pickers that
       // need "everything I can use" (GPU-instance create, etc.)
       // query without ``mine`` and still see granted clusters.
-      mine: true
+      mine: true,
+      // Plus the clusters the Org holds GPUs on, shown read-only as
+      // shared: its cards and nodes live there.
+      include_allocated: true
     }
   });
   const { goToGrafana, ActionButton } = useGranfanaLink({
@@ -437,6 +442,14 @@ const Clusters: React.FC = () => {
   }, [hasOverlayOpen, silentRefresh]);
 
   const columns = useClusterColumns(handleSelect);
+  const currentOrganizationId = useAtomValue(currentOrganizationIdAtom);
+  // Shared clusters accept no writes, and the table cannot exempt single
+  // rows from selection; when every row is shared, offer no selection.
+  const tableSelection = dataSource.dataList.some(
+    (item: ListItem) => !isSharedResource(item, currentOrganizationId)
+  )
+    ? rowSelection
+    : undefined;
 
   return (
     <>
@@ -445,7 +458,7 @@ const Clusters: React.FC = () => {
           showSelect={false}
           widths={{ input: 300 }}
           buttonText={intl.formatMessage({ id: 'clusters.button.add' })}
-          rowSelection={rowSelection}
+          rowSelection={tableSelection}
           handleInputChange={handleNameChange}
           handleSearch={handleSearch}
           handleDeleteByBatch={handleDeleteBatch}
@@ -455,7 +468,7 @@ const Clusters: React.FC = () => {
               clusters={dataSource.dataList}
               handleDeleteByBatch={handleDeleteBatch}
               handleClickPrimary={handleClickDropdown}
-              rowSelection={rowSelection}
+              rowSelection={tableSelection}
               MonitorButton={ActionButton()}
             ></RightActions>
           }
@@ -482,7 +495,7 @@ const Clusters: React.FC = () => {
             dataSource={dataSource.dataList}
             loading={dataSource.loading}
             loadend={dataSource.loadend}
-            rowSelection={rowSelection}
+            rowSelection={tableSelection}
             columns={columns}
             childParentKey="cluster_id"
             expandable={true}
@@ -492,7 +505,11 @@ const Clusters: React.FC = () => {
                 loadend={dataSource.loadend}
                 dataSource={dataSource.dataList}
                 image={<IconFont type="icon-cluster-outline" />}
-                filters={_.omit(queryParams, ['sort_by', 'mine'])}
+                filters={_.omit(queryParams, [
+                  'sort_by',
+                  'mine',
+                  'include_allocated'
+                ])}
                 noFoundText={intl.formatMessage({
                   id: 'noresult.cluster.nofound'
                 })}
