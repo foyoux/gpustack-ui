@@ -1,4 +1,5 @@
 import { commonParameterHints } from '@/pages/backends/config/version-fields';
+import PluginExtraFields from '@/components/plugin-extra-fields';
 import { getDocumentationUrl } from '@/utils/documentation';
 import { AutoComplete, ListInput } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
@@ -24,6 +25,10 @@ import {
   useDefaultSuppressions
 } from './roles/optional-defaults';
 import { parameterFlag, parameterRows } from './roles/reseed-injection';
+import {
+  mergeImportedEnv,
+  mergeImportedParameters
+} from '../utils/merge-imported-parameters';
 
 // ListInput owns adding, removing and pasting rows; each input owns its status.
 const ParameterInput = ({
@@ -214,8 +219,39 @@ const BackendParametersList: React.FC<BackendParametersListProps> = ({
     return flag && !suppressed.includes(flag) && !explicitFlags.has(flag);
   });
 
+  // A plugin may offer to read parameters and variables out of a pasted
+  // launch command. They land in this section's own pair of fields: the
+  // model's, or the role's when the list is rendered for a role.
+  const handleImport = (imported: {
+    parameters: string[];
+    env: Record<string, string>;
+  }) => {
+    form.setFieldValue(
+      path('backend_parameters'),
+      mergeImportedParameters(
+        form.getFieldValue(path('backend_parameters')),
+        imported.parameters
+      )
+    );
+    form.setFieldValue(
+      path('env'),
+      mergeImportedEnv(form.getFieldValue(path('env')), imported.env)
+    );
+    onValuesChange?.({}, form.getFieldsValue());
+    form.validateFields([path('backend_parameters')]).catch(() => undefined);
+  };
+
   return (
     <>
+      <PluginExtraFields
+        name="BackendParametersImport"
+        context={{
+          backend,
+          parameters,
+          env: form.getFieldValue(path('env'))
+        }}
+        onApply={handleImport}
+      />
       {legacyStagePolicy && (
         <Alert
           type="warning"
