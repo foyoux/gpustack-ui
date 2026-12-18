@@ -1,3 +1,4 @@
+import { atom } from 'jotai';
 import { JSDOM } from 'jsdom';
 import assert from 'node:assert/strict';
 import { after, mock, test } from 'node:test';
@@ -81,6 +82,9 @@ mock.module('antd', {
     Space: passChildren,
     message: { success, warning, info: empty }
   }
+});
+mock.module(new URL('../../../../atoms/user.ts', import.meta.url).href, {
+  namedExports: { currentOrganizationIdAtom: atom<number | null>(null) }
 });
 mock.module(new URL('../../../../config/settings.ts', import.meta.url).href, {
   namedExports: {
