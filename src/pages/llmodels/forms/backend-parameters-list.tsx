@@ -243,15 +243,6 @@ const BackendParametersList: React.FC<BackendParametersListProps> = ({
 
   return (
     <>
-      <PluginExtraFields
-        name="BackendParametersImport"
-        context={{
-          backend,
-          parameters,
-          env: form.getFieldValue(path('env'))
-        }}
-        onApply={handleImport}
-      />
       {legacyStagePolicy && (
         <Alert
           type="warning"
@@ -303,6 +294,17 @@ const BackendParametersList: React.FC<BackendParametersListProps> = ({
           label={intl.formatMessage({
             id: 'models.form.backend_parameters'
           })}
+          labelExtra={
+            <PluginExtraFields
+              name="BackendParametersImport"
+              context={{
+                backend,
+                parameters,
+                env: form.getFieldValue(path('env'))
+              }}
+              onApply={handleImport}
+            />
+          }
           onBlur={handleBackendParametersOnBlur}
           onDelete={handleDeleteBackendParameters}
           options={parameterOptions}
