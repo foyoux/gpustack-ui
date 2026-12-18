@@ -1,5 +1,5 @@
-import { commonParameterHints } from '@/pages/backends/config/version-fields';
 import PluginExtraFields from '@/components/plugin-extra-fields';
+import { commonParameterHints } from '@/pages/backends/config/version-fields';
 import { getDocumentationUrl } from '@/utils/documentation';
 import { AutoComplete, ListInput } from '@gpustack/core-ui';
 import { useIntl } from '@umijs/max';
@@ -21,14 +21,14 @@ import {
   hasConflictingExternalLB
 } from '../constants/backend-parameters/vllm';
 import {
+  mergeImportedEnv,
+  mergeImportedParameters
+} from '../utils/merge-imported-parameters';
+import {
   RestoreDefaults,
   useDefaultSuppressions
 } from './roles/optional-defaults';
 import { parameterFlag, parameterRows } from './roles/reseed-injection';
-import {
-  mergeImportedEnv,
-  mergeImportedParameters
-} from '../utils/merge-imported-parameters';
 
 // ListInput owns adding, removing and pasting rows; each input owns its status.
 const ParameterInput = ({
